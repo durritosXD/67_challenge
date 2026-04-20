@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>67 Challenge — Rep Counter</title>
+  <meta name="description" content="Webcam-powered rep counter for the viral 67 challenge. Set a timer and see how many 67s you can do!" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Animated background blobs -->
+  <div class="bg-blob blob1"></div>
+  <div class="bg-blob blob2"></div>
+  <div class="bg-blob blob3"></div>
+
+  <!-- SETUP SCREEN -->
+  <div id="setup-screen" class="screen active">
+    <div class="setup-container">
+      <div class="logo-area">
+        <div class="logo-badge">
+          <span class="logo-num">67</span>
+        </div>
+        <h1 class="title">THE 67 CHALLENGE</h1>
+        <p class="subtitle">How many can <em>you</em> do?</p>
+      </div>
+
+      <div class="setup-card">
+        <h2 class="card-title">Configure Your Game</h2>
+
+        <div class="form-group">
+          <label for="timer-input">⏱ Timer Duration</label>
+          <div class="duration-selector">
+            <button class="dur-btn" data-val="30">30s</button>
+            <button class="dur-btn active" data-val="60">1 min</button>
+            <button class="dur-btn" data-val="90">90s</button>
+            <button class="dur-btn" data-val="120">2 min</button>
+            <button class="dur-btn" data-val="180">3 min</button>
+          </div>
+          <div class="custom-time-row">
+            <span>or custom:</span>
+            <input type="number" id="timer-input" min="10" max="600" value="60" placeholder="60" />
+            <span>seconds</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>🎯 Sensitivity</label>
+          <div class="sensitivity-row">
+            <span class="sens-label">Low</span>
+            <input type="range" id="sensitivity-slider" min="1" max="5" value="3" />
+            <span class="sens-label">High</span>
+          </div>
+          <p class="sens-hint" id="sens-hint">Balanced detection</p>
+        </div>
+
+        <button id="start-btn" class="btn-primary">
+          <span class="btn-icon">📷</span> Enable Camera &amp; Start
+        </button>
+
+        <p class="cam-note">Camera access is required. Your video never leaves your device.</p>
+      </div>
+
+      <div class="how-to">
+        <h3>How It Works</h3>
+        <div class="steps">
+          <div class="step"><span class="step-num">1</span><p>Allow camera access</p></div>
+          <div class="step"><span class="step-num">2</span><p>Stand so your full torso is visible</p></div>
+          <div class="step"><span class="step-num">3</span><p>Do the <strong>67</strong> — the AI counts for you!</p></div>
+          <div class="step"><span class="step-num">4</span><p>Beat your high score 🏆</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="screen">
+    <!-- Top HUD -->
+    <div class="hud">
+      <div class="hud-cell">
+        <div class="hud-label">REPS</div>
+        <div class="hud-value rep-display" id="rep-count">0</div>
+      </div>
+      <div class="hud-cell hud-center">
+        <div class="timer-ring-wrap">
+          <svg class="timer-svg" viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="timerGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#a855f7"/>
+                <stop offset="100%" stop-color="#ec4899"/>
+              </linearGradient>
+            </defs>
+            <circle class="timer-track" cx="60" cy="60" r="52" />
+            <circle class="timer-fill" id="timer-arc" cx="60" cy="60" r="52" stroke="url(#timerGradient)" />
+          </svg>
+          <div class="timer-inner">
+            <span id="game-timer">01:00</span>
+            <span class="timer-unit">left</span>
+          </div>
+        </div>
+      </div>
+      <div class="hud-cell hud-right">
+        <div class="hud-label">BEST</div>
+        <div class="hud-value" id="best-score">0</div>
+      </div>
+    </div>
+
+    <!-- Camera + Canvas -->
+    <div class="cam-wrapper">
+      <video id="webcam" autoplay playsinline muted></video>
+      <canvas id="pose-canvas"></canvas>
+
+      <!-- Countdown overlay -->
+      <div id="countdown-overlay" class="countdown-overlay hidden">
+        <div class="countdown-num" id="countdown-num">3</div>
+        <div class="countdown-label">GET READY</div>
+      </div>
+
+      <!-- Rep flash -->
+      <div id="rep-flash" class="rep-flash hidden">+1</div>
+
+      <!-- Status badge -->
+      <div class="status-badge" id="status-badge">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Initializing…</span>
+      </div>
+
+      <!-- Skeleton state indicator -->
+      <div class="body-state" id="body-state-indicator">
+        <div class="state-bar" id="state-bar"></div>
+        <span id="state-label">—</span>
+      </div>
+
+      <!-- Live debug panel -->
+      <div id="debug-panel" class="debug-panel">
+        <span id="debug-val">Waiting for pose…</span>
+      </div>
+    </div>
+
+    <!-- Bottom controls -->
+    <div class="bottom-controls">
+      <button class="btn-ghost" id="back-btn">✕ Quit</button>
+      <button class="btn-ghost btn-manual" id="manual-rep-btn">+1 Manual</button>
+      <button class="btn-ghost" id="pause-btn">⏸ Pause</button>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="results-screen" class="screen">
+    <div class="results-container">
+      <div id="results-crown" class="results-crown">🏆</div>
+      <h2 class="results-title" id="results-title">Time's Up!</h2>
+      <div class="results-score-wrap">
+        <div class="results-score" id="results-score">0</div>
+        <div class="results-score-label">67s completed</div>
+      </div>
+
+      <div class="results-stats">
+        <div class="stat-card">
+          <div class="stat-val" id="stat-duration">—</div>
+          <div class="stat-label">Duration</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-best">—</div>
+          <div class="stat-label">Personal Best</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-rpm">—</div>
+          <div class="stat-label">Reps/Min</div>
+        </div>
+      </div>
+
+      <div class="results-grade" id="results-grade"></div>
+
+      <div class="results-actions">
+        <button class="btn-primary" id="play-again-btn">🔄 Play Again</button>
+        <button class="btn-secondary" id="change-settings-btn">⚙ Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MediaPipe scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+  <script src="app.js"></script>
+</body>
+</html>
